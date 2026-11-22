@@ -11,9 +11,15 @@ class SchemaExtension extends Extension
     {
         $page = $this->owner;
 
+        // Allow page schema customisation
+        $this->owner->extend(
+            'updatePageSchemaEntities',
+            $entities
+        );
+
         // Page level schemas defined on an individual site
-        if ($this->owner instanceof SchemaProvider) {
-            foreach ($this->owner->getSchemaEntities() as $schema) {
+        if ($page instanceof SchemaProvider) {
+            foreach ($page->getSchemaEntities() as $schema) {
                 $entities[] = $schema;
             }
         }
