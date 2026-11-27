@@ -173,6 +173,7 @@ class SeoPageExtension extends Extension
             'ShowDebugTools',
             'HeadTags',
             'Schema',
+            'SchemaDescription',
         ]);
 
         // This gives us a target to position other cms fields "before"
