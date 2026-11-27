@@ -101,6 +101,7 @@ class SeoPageExtension extends Extension
         'OGtype'                => 'Varchar(100)',
         'OGlocale'              => 'Varchar(10)',
         'TwitterCard'           => 'Varchar(100)',
+        'SchemaDescription'     => 'Text',
     ];
 
     /**
@@ -213,6 +214,8 @@ class SeoPageExtension extends Extension
             $description->setDescription('<i>Last edited: ' . $this->owner->dbObject('MetaDescriptionLastEdited')->Nice() . '</i><br/><br/>Enter a concise summary of the page content. Max 160 characters.');
         }
 
+        $schemaDescription = TextareaField::create('SchemaDescription', 'Schema description')->setDescription('Defaults to meta description if blank');        
+
         if (class_exists(BlogPost::class)) {
             if ($this->owner instanceof BlogPost) {
                 if ($this->owner->Parent()->DefaultPostMetaTitle == 1) {
@@ -246,6 +249,7 @@ class SeoPageExtension extends Extension
                     $metapreview,
                     $title,
                     $description,
+                    $schemaDescription,
                     $uploader,
                 ]
             ),
