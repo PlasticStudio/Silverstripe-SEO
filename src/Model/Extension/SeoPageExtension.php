@@ -258,25 +258,6 @@ class SeoPageExtension extends Extension
         );
     }
 
-    public function updateSchemaManagerEntities(array &$entities): void
-    {
-        $description = $this->owner->WebsiteDescription;
-
-        if (!$description) {
-            return;
-        }
-
-        foreach ($entities as $entity) {
-            if ($entity instanceof WebsiteSchema) {
-                $entity->update([
-                    'description' => $description,
-                ]);
-                break;
-            }
-        }
-    }
-
-
     /**
      * Adds our SEO Meta fields to the page settings field list. The tab is divided into
      * logical sections controlling various aspects of page SEO.

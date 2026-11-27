@@ -12,6 +12,7 @@ use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\TextField;
 use SilverStripe\Core\Extension;
 use SilverStripe\Forms\TextareaField;
+use DorsetDigital\SchemaManager\Model\Schema\WebsiteSchema;
 
 /**
  * SeoSiteConfigExtension
@@ -118,5 +119,28 @@ class SeoSiteConfigExtension extends Extension
         );
 
         return $fields;
+    }
+
+    /**
+     * Add overall website description to organisation schema
+     * @param array &$entities 
+     * @return void 
+     */
+    public function updateSchemaManagerEntities(array &$entities): void
+    {
+        $description = $this->owner->WebsiteDescription;
+
+        if (!$description) {
+            return;
+        }
+
+        foreach ($entities as $entity) {
+            if ($entity instanceof WebsiteSchema) {
+                $entity->update([
+                    'description' => $description,
+                ]);
+                break;
+            }
+        }
     }
 }
