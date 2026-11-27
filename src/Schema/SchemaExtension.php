@@ -4,6 +4,7 @@ namespace PlasticStudio\SEO\Schema;
 
 use SilverStripe\Core\Extension;
 use PlasticStudio\SEO\Schema\SchemaProvider;
+use DorsetDigital\SchemaManager\Model\Schema\WebPageSchema;
 
 class SchemaExtension extends Extension
 {
@@ -16,6 +17,19 @@ class SchemaExtension extends Extension
             'updatePageSchemaEntities',
             $entities
         );
+
+        // Override WebPage description
+        $description = $page->SchemaDescription
+            ?: $page->MetaDescription;
+
+        if ($description) {
+            foreach ($entities as $entity) {
+                if ($entity instanceof WebPageSchema) {
+                    $entity->setDescription($description);
+                    break;
+                }
+            }
+        }
 
         // Page level schemas defined on an individual site
         if ($page instanceof SchemaProvider) {

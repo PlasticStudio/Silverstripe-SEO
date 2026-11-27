@@ -34,6 +34,7 @@ use SilverStripe\Forms\GridField\GridField;
 use SilverStripe\Forms\ToggleCompositeField;
 use PlasticStudio\SEO\Forms\MetaPreviewField;
 use SilverStripe\AssetAdmin\Forms\UploadField;
+use DorsetDigital\SchemaManager\Model\Schema\WebsiteSchema;
 use SilverStripe\Forms\GridField\GridFieldConfig_RelationEditor;
 use SilverStripe\Forms\GridField\GridFieldAddExistingAutocompleter;
 use DorsetDigital\SchemaManager\Annotation\SchemaDefinitionRegistry;
@@ -254,6 +255,24 @@ class SeoPageExtension extends Extension
                 ]
             ),
         );
+    }
+
+    public function updateSchemaManagerEntities(array &$entities): void
+    {
+        $description = $this->owner->WebsiteDescription;
+
+        if (!$description) {
+            return;
+        }
+
+        foreach ($entities as $entity) {
+            if ($entity instanceof WebsiteSchema) {
+                $entity->update([
+                    'description' => $description,
+                ]);
+                break;
+            }
+        }
     }
 
 

@@ -11,6 +11,7 @@ use SilverStripe\Forms\HeaderField;
 use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\TextField;
 use SilverStripe\Core\Extension;
+use SilverStripe\Forms\TextareaField;
 
 /**
  * SeoSiteConfigExtension
@@ -34,6 +35,7 @@ class SeoSiteConfigExtension extends Extension
         'CreatorTwitterHandle'   => 'Varchar(512)',
         'FacebookAppID'          => 'Varchar(512)',
         'UseTitleAsMetaTitle'    => 'Boolean',
+        'WebsiteDescription'     => 'Text',
     ];
 
     /**
@@ -104,6 +106,16 @@ class SeoSiteConfigExtension extends Extension
             $fields->addFieldToTab('Root.SEO', HeaderField::create(false, 'Indexing'));
             $fields->addFieldToTab('Root.SEO', LiteralField::create(false, $message));
         }
+
+        $fields->addFieldToTab(
+            'Root.Schema',
+            TextareaField::create(
+                'WebsiteDescription',
+                'Website description'
+            )->setDescription(
+                'A description of the website as a whole, used in structured data.'
+            )
+        );
 
         return $fields;
     }
