@@ -36,7 +36,7 @@ class SeoSiteConfigExtension extends Extension
         'CreatorTwitterHandle'   => 'Varchar(512)',
         'FacebookAppID'          => 'Varchar(512)',
         'UseTitleAsMetaTitle'    => 'Boolean',
-        'WebsiteDescription'     => 'Text',
+        'SchemaOrganisationWebsiteDescription'     => 'Text',
     ];
 
     /**
@@ -111,7 +111,7 @@ class SeoSiteConfigExtension extends Extension
         $fields->addFieldToTab(
             'Root.Schema',
             TextareaField::create(
-                'WebsiteDescription',
+                'SchemaOrganisationWebsiteDescription',
                 'Website description'
             )->setDescription(
                 'A description of the website as a whole, used in structured data.'
@@ -128,7 +128,7 @@ class SeoSiteConfigExtension extends Extension
      */
     public function updateSchemaManagerEntities(array &$entities): void
     {
-        $description = $this->owner->WebsiteDescription;
+        $description = $this->owner->SchemaOrganisationWebsiteDescription;
 
         if (!$description) {
             return;
