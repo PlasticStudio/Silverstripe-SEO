@@ -11,6 +11,8 @@ use SilverStripe\Forms\HeaderField;
 use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\TextField;
 use SilverStripe\Core\Extension;
+use SilverStripe\Forms\TextareaField;
+use DorsetDigital\SchemaManager\Model\Schema\WebsiteSchema;
 
 /**
  * SeoSiteConfigExtension
@@ -34,15 +36,7 @@ class SeoSiteConfigExtension extends Extension
         'CreatorTwitterHandle'   => 'Varchar(512)',
         'FacebookAppID'          => 'Varchar(512)',
         'UseTitleAsMetaTitle'    => 'Boolean',
-        'SchemaOrganisationName' => 'Varchar(512)',
-        'Address' => 'Varchar',
-        'Suburb' => 'Varchar',
-        'State' => 'Varchar',
-        'Postcode' => 'Varchar',
-        'Country' => 'Varchar',
-        'Lat' => 'Varchar',
-        'Lng' => 'Varchar',
-        'Phone' => 'Varchar',
+        'WebsiteDescription'     => 'Text',
     ];
 
     /**
@@ -53,7 +47,6 @@ class SeoSiteConfigExtension extends Extension
      * @config array $has_one
      **/
     private static $has_one = [
-        'SchemaOrganisationImage' => Image::class,
         'DefaultSocialImage' => Image::class
     ];
 
@@ -65,7 +58,6 @@ class SeoSiteConfigExtension extends Extension
      * @config array $has_one
      **/
     private static $owns = [
-        'SchemaOrganisationImage',
         'DefaultSocialImage'
     ];
 
@@ -116,29 +108,39 @@ class SeoSiteConfigExtension extends Extension
             $fields->addFieldToTab('Root.SEO', LiteralField::create(false, $message));
         }
 
-        $fields->addFieldToTab('Root.SEO', HeaderField::create(false, 'Schema settings'));
-        $fields->addFieldToTab('Root.SEO', HeaderField::create(false, 'Organisation (used in blog post schema)', 4));
-        $fields->addFieldToTab('Root.SEO', TextField::create('SchemaOrganisationName', 'Name'));
-        $uploader = UploadField::create('SchemaOrganisationImage', 'Image')
-            ->setFolderName(Config::inst()->get('SocialImage', 'image_folder'))
-            ->setAllowedFileCategories('image', 'image/supported');
-        $fields->addFieldToTab('Root.SEO', $uploader);
-
-        $fields->addFieldsToTab(
-            'Root.SEO',
-            [
-                HeaderField::create(false, 'Address (used in Local Business schema)', 4),
-                TextField::create('Address', 'Address'),
-                TextField::create('Suburb', 'Suburb'),
-                TextField::create('State', 'State'),
-                TextField::create('Postcode', 'Postcode'),
-                TextField::create('Country', 'Country'),
-                TextField::create('Phone', 'Phone'),
-                TextField::create('Lat', 'Latitude'),
-                TextField::create('Lng', 'Longitude'),
-            ]
+        $fields->addFieldToTab(
+            'Root.Schema',
+            TextareaField::create(
+                'WebsiteDescription',
+                'Website description'
+            )->setDescription(
+                'A description of the website as a whole, used in structured data.'
+            )
         );
 
         return $fields;
+    }
+
+    /**
+     * Add overall website description to organisation schema
+     * @param array &$entities 
+     * @return void 
+     */
+    public function updateSchemaManagerEntities(array &$entities): void
+    {
+        $description = $this->owner->WebsiteDescription;
+
+        if (!$description) {
+            return;
+        }
+
+        foreach ($entities as $entity) {
+            if ($entity instanceof WebsiteSchema) {
+                $entity->update([
+                    'description' => $description,
+                ]);
+                break;
+            }
+        }
     }
 }

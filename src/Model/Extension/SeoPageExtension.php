@@ -34,9 +34,10 @@ use SilverStripe\Forms\GridField\GridField;
 use SilverStripe\Forms\ToggleCompositeField;
 use PlasticStudio\SEO\Forms\MetaPreviewField;
 use SilverStripe\AssetAdmin\Forms\UploadField;
-use PlasticStudio\SEO\Schema\Builder\SchemaBuilder;
+use DorsetDigital\SchemaManager\Model\Schema\WebsiteSchema;
 use SilverStripe\Forms\GridField\GridFieldConfig_RelationEditor;
 use SilverStripe\Forms\GridField\GridFieldAddExistingAutocompleter;
+use DorsetDigital\SchemaManager\Annotation\SchemaDefinitionRegistry;
 
 /**
  * @package silverstripe-seo
@@ -90,9 +91,9 @@ class SeoPageExtension extends Extension
         'MetaTitle'             => 'Varchar(512)',
         'MetaTitleLastEdited'   => 'Datetime',
         'MetaDescriptionLastEdited'   => 'Datetime',
+        'DatePublished'         => 'Datetime',
         'Canonical'             => 'Varchar(512)',
         'Robots'                => 'Varchar(100)',
-        'ManualSchema'          => 'Text',
         'Priority'              => 'Decimal(3,2)',
         'ChangeFrequency'       => 'Varchar(20)',
         'SitemapHide'           => 'Boolean',
@@ -100,7 +101,8 @@ class SeoPageExtension extends Extension
         'HideSocial'            => 'Boolean',
         'OGtype'                => 'Varchar(100)',
         'OGlocale'              => 'Varchar(10)',
-        'TwitterCard'           => 'Varchar(100)'
+        'TwitterCard'           => 'Varchar(100)',
+        'SchemaDescription'     => 'Text',
     ];
 
     /**
@@ -151,7 +153,28 @@ class SeoPageExtension extends Extension
     public function updateCMSFields(FieldList $fields)
     {
         // remove default SS field
-        $fields->removeByName('MetaDescription');
+        $fields->removeByName([
+            'MetaTitle', 
+            'MetaDescription',
+            'MetaTitleLastEdited',
+            'MetaDescriptionLastEdited',
+            'Canonical',
+            'Robots',
+            'Priority',
+            'ChangeFrequency',
+            'SitemapHide',
+            'XMLSitemapHide',
+            'HideSocial',
+            'OGtype',
+            'OGlocale',
+            'TwitterCard',
+            'SocialImage',
+            'SitemapImages',
+            'ShowDebugTools',
+            'HeadTags',
+            'Schema',
+            'SchemaDescription',
+        ]);
 
         // This gives us a target to position other cms fields "before"
         $fields->addFieldToTab(
@@ -193,6 +216,8 @@ class SeoPageExtension extends Extension
             $description->setDescription('<i>Last edited: ' . $this->owner->dbObject('MetaDescriptionLastEdited')->Nice() . '</i><br/><br/>Enter a concise summary of the page content. Max 160 characters.');
         }
 
+        $schemaDescription = TextareaField::create('SchemaDescription', 'Schema description')->setDescription('Defaults to meta description if blank');        
+
         if (class_exists(BlogPost::class)) {
             if ($this->owner instanceof BlogPost) {
                 if ($this->owner->Parent()->DefaultPostMetaTitle == 1) {
@@ -226,12 +251,12 @@ class SeoPageExtension extends Extension
                     $metapreview,
                     $title,
                     $description,
+                    $schemaDescription,
                     $uploader,
                 ]
             ),
         );
     }
-
 
     /**
      * Adds our SEO Meta fields to the page settings field list. The tab is divided into
@@ -315,9 +340,6 @@ class SeoPageExtension extends Extension
         // $fields->addFieldToTab('Root.AdvancedSEO.OpenGraph', $card);
         
 
-        // SCHEMA TAB
-        $fields->addFieldToTab('Root.AdvancedSEO.Schema', TextareaField::create('ManualSchema', 'Manual schema'));
-
         // SITEMAP TAB
         $fields->addFieldToTab('Root.AdvancedSEO.Sitemap', NumericField::create('Priority')->setScale(1)
             ->setDescription('0.1, 0.2, 0.3, ..., 0.9, 1.0.<br >1.0 is your highest priorty, the most important page. Often the homepage.'));
@@ -331,7 +353,48 @@ class SeoPageExtension extends Extension
         //     ->setAllowedFileCategories('image', 'image/supported');
         // $fields->addFieldToTab('Root.AdvancedSEO.Sitemap', $uploader);
 
+        // SCHEMA TAB
+        $definitions = SchemaDefinitionRegistry::definitions();
+        $options = [];
+        foreach ($definitions as $key => $definition) {
+            $options[$key] = $definition['label'] ?? $key;
+        }
+
+        $fields->addFieldToTab('Root.AdvancedSEO.Schema', DropdownField::create(
+            'SchemaAnnotationType',
+            'Page annotation',
+            $options
+        )->setEmptyString('None'));
+
         return $fields;
+    }
+
+    /**
+     * Merges core plugin builders and site-specific builders from YAML config
+     *
+     * @return array
+     */
+    private function getAvailableBuilders()
+    {
+        $options = [
+            '' => '-- Default WebPage / Auto --'
+        ];
+
+        // Fetch both config arrays dynamically from the architecture tree
+        $core = Config::inst()->get(SeoPageExtension::class, 'core_builders') ?: [];
+        $custom = Config::inst()->get(SeoPageExtension::class, 'custom_builders') ?: [];
+
+        // Merge them together. If a custom builder uses the same key, it overrides the core version.
+        $mergedBuilders = array_merge($core, $custom);
+
+        foreach ($mergedBuilders as $classNamespace => $humanLabel) {
+            // Verify the class actually exists before adding it to the dropdown menu
+            if (class_exists($classNamespace)) {
+                $options[$classNamespace] = $humanLabel;
+            }
+        }
+
+        return $options;
     }
 
     /**
@@ -366,6 +429,10 @@ class SeoPageExtension extends Extension
         if ($this->owner->isChanged('MetaDescription', DataObject::CHANGE_VALUE)) {
             $this->owner->MetaDescriptionLastEdited = date('Y-m-d H:i:s');
         }
+
+        // if (!$this->owner->DatePublished) {
+        //     $this->owner->DatePublished = $this->owner->Created;
+        // }
     }
 
     /**
@@ -899,62 +966,4 @@ class SeoPageExtension extends Extension
         }
     }
 
-
-
-
-    /*----------------- SCHEMAS ------------------- */
-
-    
-    /**
-     * Hook onto the page meta tags and append any configured schema objects
-     * fixme: does not trigger correctly on DataObjects pages
-     *
-     * @param $tags
-     */
-    public function ApplySchema()
-    {
-        // if a schema has been pasted into CMS, add it to page
-        if ($this->owner->ManualSchema) {
-            Requirements::insertHeadTags(sprintf(
-                "<script type='application/ld+json'>%s</script>",
-                json_encode($this->owner->ManualSchema)
-            ));
-        }
-
-        $schemas = array_filter($this->owner->config()->get('active_schema'));
-        foreach ($schemas as $schema) {
-            if (self::is_valid($schema)) {
-                $this->appendSchema(new $schema());
-            }
-        }
-    }
-
-
-    /**
-     * Append a schema ld+json tag
-     *
-     * @param $tags
-     * @param $schema
-     */
-    private function appendSchema(SchemaBuilder $schema)
-    {
-        if ($schema = $schema->getSchema($this->owner)) {
-            Requirements::insertHeadTags(sprintf(
-                "<script type='application/ld+json'>%s</script>",
-                json_encode($schema)
-            ), get_class($schema));
-        }
-    }
-
-    /**
-     * Check if the set schema is of an active and available type
-     *
-     * @param $schema
-     *
-     * @return bool
-     */
-    private static function is_valid($schema)
-    {
-        return class_exists($schema) && new $schema() instanceof SchemaBuilder;
-    }
 }
