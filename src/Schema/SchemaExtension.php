@@ -5,6 +5,7 @@ namespace PlasticStudio\SEO\Schema;
 use SilverStripe\Core\Extension;
 use PlasticStudio\SEO\Schema\SchemaProvider;
 use DorsetDigital\SchemaManager\Model\Schema\WebPageSchema;
+use DNADesign\Elemental\Extensions\ElementalPageExtension;
 
 class SchemaExtension extends Extension
 {
@@ -40,11 +41,17 @@ class SchemaExtension extends Extension
 
         // Elemental schemas
 
-        if (!$page->ElementalArea()->exists()) {
+        if (!$page->hasExtension(ElementalPageExtension::class)) {
             return;
         }
 
-        foreach ($page->ElementalArea()->Elements() as $element) {
+        $elementalArea = $page->ElementalArea();
+
+        if (!$elementalArea || !$elementalArea->exists()) {
+            return;
+        }
+
+        foreach ($elementalArea->Elements() as $element) {
             if (!$element instanceof SchemaProvider) {
                 continue;
             }
