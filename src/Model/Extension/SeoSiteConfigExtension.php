@@ -36,7 +36,8 @@ class SeoSiteConfigExtension extends Extension
         'CreatorTwitterHandle'   => 'Varchar(512)',
         'FacebookAppID'          => 'Varchar(512)',
         'UseTitleAsMetaTitle'    => 'Boolean',
-        'SchemaOrganisationWebsiteDescription'     => 'Text',
+        'SchemaOrganisationDescription' => 'Text',
+        'SchemaWebsiteDescription' => 'Text',
     ];
 
     /**
@@ -108,14 +109,14 @@ class SeoSiteConfigExtension extends Extension
             $fields->addFieldToTab('Root.SEO', LiteralField::create(false, $message));
         }
 
-        $fields->addFieldToTab(
+        $fields->addFieldsToTab(
             'Root.Schema',
-            TextareaField::create(
-                'SchemaOrganisationWebsiteDescription',
-                'Website description'
-            )->setDescription(
-                'A description of the website as a whole, used in structured data.'
-            )
+            [
+                TextareaField::create('SchemaOrganisationDescription','Organisation description')
+                    ->setDescription('A description of the organisation as a whole, used in structured data.'),
+                TextareaField::create('SchemaWebsiteDescription','Website description')
+                    ->setDescription('A description of the website as a whole, used in structured data.')
+            ]
         );
 
         return $fields;
@@ -128,18 +129,21 @@ class SeoSiteConfigExtension extends Extension
      */
     public function updateSchemaManagerEntities(array &$entities): void
     {
-        $description = $this->owner->SchemaOrganisationWebsiteDescription;
-
-        if (!$description) {
-            return;
-        }
+        $websiteDescription = $this->owner->SchemaWebsiteDescription ?? '';
+        $organisationDescription = $this->owner->SchemaOrganisationDescription ?? '';
 
         foreach ($entities as $entity) {
+
+            if($entity instanceof OrganisationSchema) {
+                $entity->update([
+                    'description' => $organisationDescription,
+                ]);
+            }
+
             if ($entity instanceof WebsiteSchema) {
                 $entity->update([
-                    'description' => $description,
+                    'description' => $websiteDescription,
                 ]);
-                break;
             }
         }
     }
